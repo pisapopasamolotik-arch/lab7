@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Бонус: Динамічна таблиця (VNTU API)</title>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <style>
+        /* Темний стиль інтерфейсу */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #121212;
+            color: #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        h1 { color: #4CAF50; border-bottom: 2px solid #333; padding-bottom: 10px; }
+
+        /* Панель кнопок */
+        .controls {
+            margin-bottom: 20px;
+            background-color: #1e1e1e;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            display: flex;
+            gap: 10px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            color: white;
+            transition: opacity 0.3s;
+        }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        button:hover:not(:disabled) { opacity: 0.8; }
+
+        #load-btn { background-color: #007bff; }       /* Синя */
+        #sort-name-btn { background-color: #4CAF50; }   /* Зелена */
+        #sort-aff-btn { background-color: #ff9800; }    /* Помаранчева */
+
+        /* Стилі таблиці */
+        table {
+            width: 100%;
+            max-width: 700px;
+            border-collapse: collapse;
+            background-color: #1e1e1e;
+            border-radius: 8px;
+            overflow: hidden;
+            display: none; /* Спочатку прихована */
+        }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #333; }
+        th { background-color: #2a2a2a; color: #4CAF50; }
+        tr:hover { background-color: #252525; }
+        
+        #status-msg { margin-top: 15px; font-style: italic; color: #aaa; }
+        
+        /* Кнопка назад */
+        .back-link {
+            position: absolute; top: 20px; left: 20px;
+            color: #4CAF50; text-decoration: none; font-weight: bold;
+            border: 1px solid #4CAF50; padding: 5px 10px; border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <a href="survey.php" class="back-link">⬅️ Назад до опитування</a>
+
+    <h1>📊 Дані з сервера VNTU</h1>
+
+    <div class="controls">
+        <button id="load-btn">1. Завантажити таблицю</button>
+        <button id="sort-name-btn" disabled>2. Сортувати за ім'ям</button>
+        <button id="sort-aff-btn" disabled>3. Сортувати за фракцією</button>
+    </div>
+
+    <table id="data-table">
+        <thead>
+            <tr>
+                <th>Ім'я (Name)</th>
+                <th>Фракція (Affiliation)</th>
+                <th>Звання (Rank)</th>
+            </tr>
+        </thead>
+        <tbody id="table-body"></tbody>
+    </table>
+
+    <div id="status-msg">Натисніть кнопку завантаження...</div>
+
+    <script>
+        $(document).ready(function() {
+            let tableData = []; 
+
+            function renderTable(data) {
+                let tbody = $('#table-body');
+                tbody.empty();
+                
+                $.each(data, function(index, item) {
+                    let rank = item.rank ? item.rank : '-';
+                    let row = `<tr>
+                        <td>${item.name}</td>
+                        <td>${item.affiliation}</td>
+                        <td>${rank}</td>
+                    </tr>`;
+                    tbody.append(row);
+                });
+                $('#data-table').fadeIn();
+            }
+
+            // --- 1. КНОПКА ЗАВАНТАЖЕННЯ ---
+            $('#load-btn').click(function() {
+                $('#status-msg').text('Завантаження даних...');
+                
+                // ЗМІНА ТУТ: звертаємось до нашого локального proxy.php
+                $.ajax({
+                    url: 'proxy.php', 
+                    type: 'GET',
+                    dataType: 'json',
+                    success: function(data) {
+                        tableData = data;
+                        renderTable(tableData);
+                        
+                        $('#sort-name-btn, #sort-aff-btn').prop('disabled', false);
+                        $('#status-msg').text('Дані завантажено! Записів: ' + data.length);
+                    },
+                    error: function(xhr, status, error) {
+                        console.error(error);
+                        $('#status-msg').html('<span style="color:red">Помилка! Перевірте консоль (F12).</span>');
+                    }
+                });
+            });
+
+            // --- 2. СОРТУВАННЯ ЗА ІМ'ЯМ ---
+            $('#sort-name-btn').click(function() {
+                tableData.sort((a, b) => a.name.localeCompare(b.name));
+                renderTable(tableData);
+                $('#status-msg').text('Відсортовано за алфавітом.');
+            });
+
+            // --- 3. СОРТУВАННЯ ЗА ФРАКЦІЄЮ ---
+            $('#sort-aff-btn').click(function() {
+                tableData.sort((a, b) => a.affiliation.localeCompare(b.affiliation));
+                renderTable(tableData);
+                $('#status-msg').text('Відсортовано за фракціями.');
+            });
+        });
+    </script>
+
+</body>
+</html>
